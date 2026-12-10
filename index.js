@@ -43,7 +43,7 @@ client.lavalink = new LavalinkManager({
   autoSkip: true,
   client: { id: cfg.clientId, username: "DRK MUSIC" },
   playerOptions: {
-    defaultSearchPlatform: "ytmsearch",
+    defaultSearchPlatform: "ytsearch",
     volumeDecrementer: 1,
     onDisconnect: { autoReconnect: true, destroyPlayer: false },
     onEmptyQueue: { destroyAfterMs: 60000 },
