@@ -16,7 +16,7 @@ for (const key of required) {
 const cfg = {
   token: process.env.DISCORD_TOKEN,
   clientId: process.env.CLIENT_ID,
-  host: process.env.LAVALINK_HOST.replace(/^https?:\/\//, "").replace(/\/$/, ""),
+  host: String(process.env.LAVALINK_HOST || "").trim().replace(/^(?:LAVALINK_HOST|lavalink_host)=/i, "").replace(/^wss?:\/\//i, "").replace(/^https?:\/\//i, "").replace(/\/$/, ""),
   port: Number(process.env.LAVALINK_PORT || 443),
   password: process.env.LAVALINK_PASSWORD,
   secure: String(process.env.LAVALINK_SECURE || "true").toLowerCase() === "true",
@@ -53,6 +53,7 @@ client.lavalink = new LavalinkManager({
 });
 
 const commands = [
+  new SlashCommandBuilder().setName("join").setDescription("Join your current voice channel"),
   new SlashCommandBuilder().setName("play").setDescription("Play a YouTube / YouTube Music track")
     .addStringOption(o => o.setName("query").setDescription("Song name or YouTube URL").setRequired(true).setMaxLength(200)),
   new SlashCommandBuilder().setName("pause").setDescription("Pause playback"),
@@ -166,6 +167,18 @@ async function queueReply(interaction, player) {
   if (tracks.length > 10) desc += "\n…and " + (tracks.length - 10) + " more track(s).";
   return interaction.reply({ embeds: [embed("📜 Queue • " + tracks.length + " upcoming", desc)], ephemeral: true });
 }
+async function joinCommand(interaction) {
+  const voice = await voiceChannelFor(interaction);
+  if (!voice) return;
+  await interaction.deferReply();
+  try {
+    const player = await getOrCreatePlayer(interaction, voice);
+    return interaction.editReply({ embeds: [embed("Connected", "DRK MUSIC joined **" + voice.name + "**. Use /play to start music.")] });
+  } catch (err) {
+    console.error("[JOIN]", err);
+    return interaction.editReply("Voice connection nahi ho paya. Lavalink node connection check karo.");
+  }
+}
 async function playCommand(interaction) {
   const voice = await voiceChannelFor(interaction);
   if (!voice) return;
@@ -262,11 +275,12 @@ client.on("interactionCreate", async interaction => {
     if (!interaction.isChatInputCommand()) return;
     const name = interaction.commandName;
 
+    if (name === "join") return await joinCommand(interaction);
     if (name === "play") return await playCommand(interaction);
     if (name === "music-help") {
       return interaction.reply({
         embeds: [embed("🎧 DRK MUSIC Commands", [
-          "/play query — YouTube song search or URL", "/pause and /resume — Playback controls",
+          "/join — Join your current voice channel", "/play query — YouTube song search or URL", "/pause and /resume — Playback controls",
           "/skip, /stop, /leave — Manage playback", "/queue and /nowplaying — View music",
           "/volume amount — Volume 1 to 247", "/loop mode — Off, track, queue",
           "/shuffle — Shuffle upcoming tracks", "", "YouTube + YouTube Music only."
