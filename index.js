@@ -262,6 +262,13 @@ client.lavalink.on("trackError", (player, track, payload) => {
   const channel = client.channels.cache.get(player.textChannelId);
   if (channel && channel.isTextBased()) channel.send("⚠️ " + title(track) + " play nahi ho paya; next track try kiya jayega.").catch(() => {});
 });
+client.lavalink.on("trackStuck", (player, track, payload) => {
+  console.error("[TRACK STUCK] " + title(track) + " | thresholdMs=" + (payload && payload.thresholdMs || "unknown"));
+  const channel = client.channels.cache.get(player.textChannelId);
+  if (channel && channel.isTextBased()) {
+    channel.send("⚠️ Audio stream ruk gaya for **" + title(track) + "**. Agla track auto-skip hoga.").catch(() => {});
+  }
+});
 client.lavalink.on("queueEnd", player => {
   const channel = client.channels.cache.get(player.textChannelId);
   if (channel && channel.isTextBased()) {
