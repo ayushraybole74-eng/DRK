@@ -179,12 +179,12 @@ async function playCommand(interaction) {
     }
     if (result.loadType === "error") return interaction.editReply("YouTube search fail hua. Thodi der baad try karo.");
     if (result.loadType === "playlist") {
-      player.queue.add(result.tracks);
+      await player.queue.add(result.tracks);
       if (!player.playing && !player.paused) await player.play();
       return interaction.editReply({ embeds: [embed("📚 Playlist Added", result.tracks.length + " tracks queue mein add hue.")], components: [controls(player)] });
     }
     const track = result.tracks[0];
-    player.queue.add(track);
+    await player.queue.add(track);
     const alreadyPlaying = player.playing || player.paused;
     if (!alreadyPlaying) await player.play();
     const url = track.info && track.info.uri || "https://www.youtube.com/";
@@ -324,10 +324,7 @@ client.on("interactionCreate", async interaction => {
     if (name === "shuffle") {
       const tracks = player.queue.tracks || [];
       if (tracks.length < 2) return interaction.reply({ content: "Shuffle ke liye kam se kam 2 upcoming tracks chahiye.", ephemeral: true });
-      for (let i = tracks.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [tracks[i], tracks[j]] = [tracks[j], tracks[i]];
-      }
+      await player.queue.shuffle();
       return interaction.reply({ content: "🔀 " + tracks.length + " upcoming tracks shuffled." });
     }
   } catch (err) {
@@ -347,7 +344,7 @@ process.on("uncaughtException", err => {
 
 const server = http.createServer((req, res) => {
   if (req.url === "/" || req.url === "/health") {
-    const connected = Boolean(client.lavalink.nodeManager.nodes && client.lavalink.nodeManager.nodes.some(n => n.connected));
+    const connected = Boolean(client.lavalink.nodeManager.nodes && Array.from(client.lavalink.nodeManager.nodes.values()).some(n => n.connected));
     const status = client.isReady();
     res.writeHead(status ? 200 : 503, { "content-type": "application/json" });
     return res.end(JSON.stringify({ status: status ? "online" : "starting", botReady: status, lavalinkConnected: connected, bot: client.user ? client.user.tag : null }));
